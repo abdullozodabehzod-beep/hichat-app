@@ -7,21 +7,28 @@ const firebaseConfig = {
   storageBucket: "hichat-e3500.firebasestorage.app",
   messagingSenderId: "276879786087",
   appId: "1:276879786087:web:2affc9ce964bdb205754c2",
-  measurementId: "G-V84EERRCS6"
+  measurementIds: "G-V84EERRCS6"
 };
 
-const CLOUDINARY_CLOUD_NAME = "bgqdatff"; // ТВОЕ ИМЯ
-const CLOUDINARY_UPLOAD_PRESET = "hichat_unsigned"; // ТВОЙ ПРЕСЕТ
+const CLOUDINARY_CLOUD_NAME = "bgqdatff";
+const CLOUDINARY_UPLOAD_PRESET = "hichat_unsigned";
 
 let db = null;
+
+// ФУНКЦИЯ ИНИЦИАЛИЗАЦИИ (вызываем её сразу при запуске)
 function initFirebase() {
   try {
     if (!firebase.apps.length) firebase.initializeApp(firebaseConfig);
     db = firebase.firestore();
     db.settings({ ignoreUndefinedProperties: true });
+    console.log("Firebase подключен!");
     return true;
-  } catch(e) { return false; }
+  } catch(e) { 
+    console.error("Ошибка Firebase:", e);
+    return false; 
+  }
 }
+initFirebase(); // <--- ВАЖНО: Включаем базу данных сразу при старте!
 
 // 2. Утилиты
 const state = {
@@ -46,7 +53,13 @@ function isValidPhone(str){ return phoneDigits(str).length === 9; }
 function renderChats(filter=''){
   const list = $('#chatList'); const empty = $('#emptyList'); list.innerHTML = '';
   const arr = state.chats.filter(c => c.name.toLowerCase().includes(filter.trim().toLowerCase()));
-  if(arr.length === 0){ empty.style.display = 'flex'; return; }
+  
+  if(arr.length === 0){ 
+    empty.style.display = 'flex'; 
+    // Если чатов нет, прячем правую панель
+    if(!state.activeChatId) $('#chatActive').hidden = true;
+    return; 
+  }
   empty.style.display = 'none';
 
   arr.forEach(c => {
@@ -90,7 +103,7 @@ function openChat(chatId){
   $('#chatName').textContent = c.name;
   $('#chatStatus').textContent = c.type === 'group' ? 'Группа' : 'в сети';
   
-  $('#chatActive').hidden = false;
+  $('#chatActive').hidden = false; // Показываем панель чата
   renderChats($('#search').value);
 
   if(state.unsubscribeMessages) state.unsubscribeMessages();
@@ -174,8 +187,6 @@ function sendMessage(payload) {
 }
 
 // 5. АВТОРИЗАЦИЯ С PIN-КОДОМ
-let currentPhone = '';
-
 $('#phoneInput').addEventListener('input', e => {
   e.target.value = formatPhone(e.target.value);
   if (isValidPhone(e.target.value)) {
@@ -192,18 +203,16 @@ $('#authForm').addEventListener('submit', async (e) => {
   if(!isValidPhone(phone)) return alert('Неверный номер');
   if(pin.length !== 4) return alert('PIN-код должен состоять из 4 цифр');
 
-  if (!initFirebase()) return alert("Ошибка Firebase");
+  if (!db) return alert("Ошибка подключения к базе данных");
 
   const formattedPhone = formatPhone(phone);
   const userRef = db.collection('users').doc(formattedPhone);
   const doc = await userRef.get();
 
   if (doc.exists && doc.data().pin) {
-    // Пользователь существует, проверяем пароль
     if (doc.data().pin !== pin) return alert('Неверный PIN-код!');
     login(formattedPhone, doc.data());
   } else {
-    // Новый пользователь, сохраняем пароль
     await userRef.set({ phone: formattedPhone, pin: pin, name: '', photo: null, lastSeen: firebase.firestore.FieldValue.serverTimestamp() }, { merge: true });
     login(formattedPhone, { name: '', photo: null });
   }
@@ -235,7 +244,6 @@ function login(phone, profileData) {
         const data = doc.data();
         const otherPhone = (data.users || []).find(p => p !== phone);
         
-        // Если это группа или личный чат
         let chatName = data.name || otherPhone;
         let chatPhoto = data.photo || null;
 
@@ -259,30 +267,18 @@ function login(phone, profileData) {
     });
 }
 
-// 6. СОХРАНЕНИЕ ПРОФИЛЯ (ЧЕРЕЗ CLOUDINARY)
+// 6. СОХРАНЕНИЕ ПРОФИЛЯ
 $('#photoInput').addEventListener('change', async (e) => {
   const file = e.target.files[0]; if(!file) return;
-  
-  const loader = document.createElement('div');
-  loader.textContent = 'Загрузка фото...';
-  loader.style.position = 'fixed'; loader.style.top = '20px'; loader.style.left = '50%'; loader.style.transform = 'translateX(-50%)';
-  loader.style.background = '#333'; loader.style.color = '#fff'; loader.style.padding = '10px'; loader.style.borderRadius = '5px';
-  document.body.appendChild(loader);
-
+  const formData = new FormData();
+  formData.append('file', file);
+  formData.append('upload_preset', CLOUDINARY_UPLOAD_PRESET);
   try {
-    const formData = new FormData();
-    formData.append('file', file);
-    formData.append('upload_preset', CLOUDINARY_UPLOAD_PRESET);
     const response = await fetch(`https://api.cloudinary.com/v1_1/${CLOUDINARY_CLOUD_NAME}/upload`, { method: 'POST', body: formData });
     const data = await response.json();
-    if (data.secure_url) {
-      state.profile.photo = data.secure_url;
-      renderProfile();
-    } else {
-      alert('Ошибка Cloudinary: ' + (data.error?.message || 'Неизвестно'));
-    }
-  } catch(err) { alert('Ошибка загрузки'); }
-  loader.remove();
+    if (data.secure_url) { state.profile.photo = data.secure_url; renderProfile(); }
+    else alert('Ошибка Cloudinary: ' + (data.error?.message || 'Неизвестно'));
+  } catch(err) { alert('Ошибка загрузки фото'); }
 });
 
 $('#saveProfileBtn').addEventListener('click', () => {
@@ -295,7 +291,7 @@ $('#saveProfileBtn').addEventListener('click', () => {
     db.collection('chats').where('users', 'array-contains', state.phone).get().then(snapshot => {
       snapshot.forEach(doc => {
         const chat = doc.data();
-        if (chat.type === 'group') return; // Пропускаем группы
+        if (chat.type === 'group') return; 
         const names = chat.names || {}; const photos = chat.photos || {};
         names[state.phone] = name; photos[state.phone] = state.profile.photo;
         doc.ref.update({ names, photos });
@@ -305,7 +301,7 @@ $('#saveProfileBtn').addEventListener('click', () => {
   });
 });
 
-// 7. ДОБАВЛЕНИЕ КОНТАКТА
+// 7. FAB МЕНЮ (Кнопка +)
 $('#fabBtn').addEventListener('click', () => $('#fabMenu').classList.toggle('open'));
 $$('#fabMenu button').forEach(b => b.addEventListener('click', e => {
   $('#fabMenu').classList.remove('open');
@@ -329,7 +325,7 @@ function openNewContact(){
     if (formattedPhone === state.phone) return alert('Это ваш номер!');
 
     db.collection('users').doc(formattedPhone).get().then(doc => {
-      if (!doc.exists) return alert('Пользователь не найден в Hichat');
+      if (!doc.exists) return alert('Пользователь не найден');
       const contactData = doc.data();
       const chatId = [state.phone, formattedPhone].sort().join('_');
       const chatRef = db.collection('chats').doc(chatId);
@@ -345,13 +341,12 @@ function openNewContact(){
           });
         }
         closeModal();
-        setTimeout(() => openChat(chatId), 500); // Открываем чуть позже
+        setTimeout(() => openChat(chatId), 500);
       });
     });
   });
 }
 
-// 8. СОЗДАНИЕ ГРУППЫ
 function openNewGroup(){
   openModal('Новая группа', `
     <label class="field"><span>Название группы</span><input type="text" id="ngName" placeholder="Например: Семья"></label>
@@ -369,7 +364,6 @@ function openNewGroup(){
     let phones = phonesStr.split(',').map(p => formatPhone(p.trim())).filter(p => isValidPhone(p));
     if (phones.length === 0) return alert('Введите хотя бы один номер');
 
-    // Проверяем, существуют ли такие пользователи
     const validPhones = [state.phone];
     const names = { [state.phone]: state.profile.name || state.phone };
     const photos = { [state.phone]: state.profile.photo || null };
@@ -383,18 +377,12 @@ function openNewGroup(){
       }
     }
 
-    if (validPhones.length < 2) return alert('Никто из указанных номеров не найден');
+    if (validPhones.length < 2) return alert('Никто из номеров не найден');
 
     const chatId = 'group_' + Date.now();
     await db.collection('chats').doc(chatId).set({
-      type: 'group',
-      name: name,
-      users: validPhones,
-      names: names,
-      photos: photos,
-      lastMessage: 'Группа создана',
-      lastTime: nowTime(),
-      updatedAt: firebase.firestore.FieldValue.serverTimestamp()
+      type: 'group', name: name, users: validPhones, names: names, photos: photos,
+      lastMessage: 'Группа создана', lastTime: nowTime(), updatedAt: firebase.firestore.FieldValue.serverTimestamp()
     });
 
     closeModal();
@@ -402,10 +390,10 @@ function openNewGroup(){
   });
 }
 
-// 9. УДАЛЕНИЕ ЧАТА (АДМИНКА)
+// 8. УДАЛЕНИЕ ЧАТА (Админка)
 $('#deleteChatBtn').addEventListener('click', async () => {
   if (!state.activeChatId) return;
-  if (!confirm('Удалить этот чат? Он исчезнет у вас, но останется у собеседника.')) return;
+  if (!confirm('Удалить этот чат?')) return;
 
   const chatRef = db.collection('chats').doc(state.activeChatId);
   const chatDoc = await chatRef.get();
@@ -413,15 +401,10 @@ $('#deleteChatBtn').addEventListener('click', async () => {
 
   const data = chatDoc.data();
   if (data.type === 'group') {
-    // Удаляем себя из группы
     const users = data.users.filter(u => u !== state.phone);
-    if (users.length === 0) {
-      await chatRef.delete(); // Удаляем группу полностью, если никого не осталось
-    } else {
-      await chatRef.update({ users: users });
-    }
+    if (users.length === 0) await chatRef.delete();
+    else await chatRef.update({ users: users });
   } else {
-    // Для личных чатов просто удаляем у себя (можно сделать скрытие, но мы просто удалим документ)
     await chatRef.delete();
   }
 
@@ -431,7 +414,7 @@ $('#deleteChatBtn').addEventListener('click', async () => {
   alert('Чат удален');
 });
 
-// 10. ВСПОМОГАТЕЛЬНЫЕ ФУНКЦИИ
+// 9. ВСПОМОГАТЕЛЬНЫЕ
 function openModal(title, bodyHTML){ $('#modalTitle').textContent = title; $('#modalBody').innerHTML = bodyHTML; $('#modalOverlay').classList.add('open'); }
 function closeModal(){ $('#modalOverlay').classList.remove('open'); $('#modalBody').innerHTML = ''; }
 $('#modalClose').addEventListener('click', closeModal);
@@ -442,9 +425,10 @@ $('#logoutBtn').addEventListener('click', () => {
   location.reload();
 });
 
-// 11. ИНИЦИАЛИЗАЦИЯ И СЛУШАТЕЛИ
+// 10. ИНИЦИАЛИЗАЦИЯ И СЛУШАТЕЛИ
+// Исправлен путь к Service Worker (теперь ищет внутри папки сайта)
 if ('serviceWorker' in navigator) {
-  window.addEventListener('load', () => navigator.serviceWorker.register('/sw.js'));
+  window.addEventListener('load', () => navigator.serviceWorker.register('./sw.js'));
 }
 
 $('#search').addEventListener('input', e => renderChats(e.target.value));
@@ -461,9 +445,12 @@ $('#msgInput').addEventListener('input', () => {
   typingTimer = setTimeout(() => chatRef.collection('typing').doc(state.phone).set({ typing: false }), 2000);
 });
 
-$('#backBtn').addEventListener('click', () => $('#view-chats').classList.remove('show-chat'));
+$('#backBtn').addEventListener('click', () => {
+  $('#view-chats').classList.remove('show-chat');
+  state.activeChatId = null;
+  $('#chatActive').hidden = true; // Скрываем при выходе на мобильном
+});
 
-// Загрузка фото в чат (Cloudinary)
 $('#attachBtn').addEventListener('click', () => $('#imageInput').click());
 $('#imageInput').addEventListener('change', async (e) => {
   const file = e.target.files[0]; if(!file) return;
@@ -475,7 +462,6 @@ $('#imageInput').addEventListener('change', async (e) => {
   else alert('Ошибка: ' + (data.error?.message || 'Неизвестно'));
 });
 
-// Запись аудио
 $('#micBtn').addEventListener('click', async () => {
   if (mediaRecorder && mediaRecorder.state === 'recording') {
     mediaRecorder.stop(); $('#micBtn').classList.remove('recording-active'); return;
@@ -498,10 +484,15 @@ $('#micBtn').addEventListener('click', async () => {
   } catch(err) { alert('Нет доступа к микрофону'); }
 });
 
-// Автовход, если номер сохранен
+// Автовход при наличии сохраненного номера
 setTimeout(() => {
   if(state.phone && isValidPhone(state.phone)){
-    $('#auth').classList.remove('show'); $('#app').classList.add('ready');
+    $('#auth').classList.remove('show'); 
+    $('#app').classList.add('ready');
+    // Панель чата скрыта по умолчанию
+    $('#chatActive').hidden = true; 
     login(state.phone, { name: '', photo: null });
+  } else {
+    $('#chatActive').hidden = true;
   }
 }, 100);
