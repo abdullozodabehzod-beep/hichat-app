@@ -5,10 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" content="#075E54">
 <title>Hichat</title>
-<link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>💬</text></svg>">
 <link rel="manifest" href="manifest.json">
 <link rel="stylesheet" href="style.css">
-<!-- Firebase SDK -->
 <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore-compat.js"></script>
 </head>
@@ -37,11 +35,12 @@
   <nav class="rail" id="rail">
     <button class="rail-btn active" data-tab="chats">
       <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"><path d="M21 11.5a8.4 8.4 0 01-9 8.4 9.2 9.2 0 01-4.3-1.1L3 20l1.3-4.6A8.4 8.4 0 013 11.5a8.4 8.4 0 018.5-8.4h.5A8.4 8.4 0 0121 11.5z"/></svg>
-      <span>Чаты</span>
+      <span data-i18n="chats">Чаты</span>
     </button>
+    <div class="rail-spacer"></div>
     <button class="rail-btn" data-tab="settings">
       <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.6 1.6 0 00.3 1.8l.1.1a2 2 0 11-2.8 2.8l-.1-.1a1.6 1.6 0 00-1.8-.3 1.6 1.6 0 00-1 1.5V21a2 2 0 11-4 0v-.1a1.6 1.6 0 00-1-1.5 1.6 1.6 0 00-1.8.3l-.1.1a2 2 0 11-2.8-2.8l.1-.1a1.6 1.6 0 00.3-1.8 1.6 1.6 0 00-1.5-1H3a2 2 0 110-4h.1a1.6 1.6 0 001.5-1 1.6 1.6 0 00-.3-1.8l-.1-.1a2 2 0 112.8-2.8l.1.1a1.6 1.6 0 001.8.3H9a1.6 1.6 0 001-1.5V3a2 2 0 114 0v.1a1.6 1.6 0 001 1.5 1.6 1.6 0 001.8-.3l.1-.1a2 2 0 112.8 2.8l-.1.1a1.6 1.6 0 00-.3 1.8V9a1.6 1.6 0 001.5 1H21a2 2 0 110 4h-.1a1.6 1.6 0 00-1.5 1z"/></svg>
-      <span>Настройки</span>
+      <span data-i18n="settings">Настройки</span>
     </button>
   </nav>
 
@@ -50,15 +49,15 @@
     <div class="view active" id="view-chats">
       <div class="list-panel">
         <header class="list-header"><div class="brand"><div class="logo">H</div><span>Hichat</span></div></header>
-        <div class="search-wrap"><input id="search" type="text" placeholder="Поиск чатов…" autocomplete="off"></div>
+        <div class="search-wrap"><input id="search" type="text" data-i18n-ph="search_placeholder" placeholder="Поиск чатов…" autocomplete="off"></div>
         <ul class="chat-list" id="chatList"></ul>
         <div class="empty-list" id="emptyList">
-          <div class="empty-icon">💬</div><p>Нет чатов</p><span>Нажмите + чтобы начать</span>
+          <div class="empty-icon">💬</div><p data-i18n="no_chats">Нет чатов</p><span data-i18n="no_chats_hint">Нажмите + чтобы начать</span>
         </div>
         <button class="fab" id="fabBtn">+</button>
         <div class="fab-menu" id="fabMenu">
-          <button data-action="new-group"><span class="fab-ic">👥</span><span>Новая группа</span></button>
-          <button data-action="new-contact"><span class="fab-ic">👤</span><span>Новый контакт</span></button>
+          <button data-action="new-group"><span class="fab-ic">👥</span><span data-i18n="new_group">Новая группа</span></button>
+          <button data-action="new-contact"><span class="fab-ic">👤</span><span data-i18n="new_contact">Новый контакт</span></button>
         </div>
       </div>
 
@@ -69,23 +68,28 @@
             <div class="avatar" id="chatAvatar">А</div>
             <div class="chat-title">
               <div class="name" id="chatName">—</div>
-              <div class="status" id="chatStatus">в сети</div>
+              <div class="status" id="chatStatus" data-i18n="online">в сети</div>
             </div>
             <div class="chat-actions">
-              <!-- Кнопка удаления чата (Админка) -->
               <button class="icon-btn" id="deleteChatBtn" title="Удалить чат" style="color: #ff4d4d;">
                 <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path></svg>
               </button>
             </div>
           </header>
+          
           <div class="messages" id="messages"></div>
-          <div class="emoji-picker" id="emojiPicker"><div class="emoji-tabs" id="emojiTabs"></div><div class="emoji-grid" id="emojiGrid"></div></div>
+          
+          <!-- Emoji Picker -->
+          <div class="emoji-picker" id="emojiPicker">
+            <div class="emoji-tabs" id="emojiTabs"></div>
+            <div class="emoji-grid" id="emojiGrid"></div>
+          </div>
           
           <footer class="composer">
             <button class="icon-btn" id="emojiBtn"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><path d="M8 14.2s1.5 2 4 2 4-2 4-2" stroke-linecap="round"/><circle cx="9" cy="9.6" r="1.1" fill="currentColor" stroke="none"/><circle cx="15" cy="9.6" r="1.1" fill="currentColor" stroke="none"/></svg></button>
             <button class="icon-btn" id="attachBtn"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><path d="M21 11.5l-8.4 8.4a5 5 0 01-7.1-7.1l8-8a3.4 3.4 0 014.8 4.8l-8 8a1.9 1.9 0 01-2.7-2.7l7-7"/></svg></button>
             <input type="file" id="imageInput" accept="image/*" hidden>
-            <input id="msgInput" type="text" placeholder="Написать сообщение…" autocomplete="off">
+            <input id="msgInput" type="text" data-i18n-ph="type_message" placeholder="Написать сообщение…" autocomplete="off">
             <button class="icon-btn" id="micBtn"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="22"/></svg></button>
             <button class="send-btn" id="sendBtn"><svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor"><path d="M2 21l21-9L2 3v7l15 2-15 2z"/></svg></button>
           </footer>
@@ -96,19 +100,50 @@
     <!-- SETTINGS VIEW -->
     <div class="view" id="view-settings">
       <div class="settings-page">
-        <h1 class="settings-title">Настройки</h1>
+        <h1 class="settings-title" data-i18n="settings">Настройки</h1>
+        
         <section class="settings-section">
-          <h2>Профиль</h2>
+          <h2 data-i18n="profile">Профиль</h2>
           <div class="profile-row">
             <div class="profile-avatar" id="profileAvatar"><span id="profileInitial">?</span></div>
-            <label class="profile-photo-btn"><input type="file" id="photoInput" accept="image/*" hidden><span>Изменить фото</span></label>
+            <label class="profile-photo-btn"><input type="file" id="photoInput" accept="image/*" hidden><span data-i18n="change_photo">Изменить фото</span></label>
           </div>
-          <label class="field"><span>Имя</span><input type="text" id="profileName"></label>
-          <label class="field"><span>Телефон</span><input type="tel" id="profilePhone" readonly style="opacity:0.7"></label>
-          <button class="btn-primary" id="saveProfileBtn">Сохранить</button>
+          <label class="field"><span data-i18n="name">Имя</span><input type="text" id="profileName"></label>
+          <label class="field"><span data-i18n="phone">Телефон</span><input type="tel" id="profilePhone" readonly style="opacity:0.7"></label>
+          <button class="btn-primary" id="saveProfileBtn" data-i18n="save">Сохранить</button>
         </section>
+
         <section class="settings-section">
-          <button class="btn-secondary" id="logoutBtn" style="width:100%; color:#ff4d4d; border-color:#ff4d4d;">Выйти из аккаунта</button>
+          <h2 data-i18n="appearance">Внешний вид</h2>
+          <div class="field">
+            <span data-i18n="theme">Тема</span>
+            <div class="segmented" id="themeSwitch">
+              <button data-theme-val="light" data-i18n="light">Светлая</button>
+              <button data-theme-val="dark" data-i18n="dark">Тёмная</button>
+            </div>
+          </div>
+        </section>
+
+        <section class="settings-section">
+          <h2 data-i18n="language">Язык</h2>
+          <div class="segmented" id="langSwitch">
+            <button data-lang="ru">Русский</button>
+            <button data-lang="en">English</button>
+            <button data-lang="tj">Тоҷикӣ</button>
+          </div>
+        </section>
+
+        <section class="settings-section">
+          <h2 data-i18n="notifications">Уведомления</h2>
+          <p style="font-size:14px; color:var(--muted); margin-bottom:10px;" data-i18n="notify_hint">Включите, чтобы получать сообщения, когда сайт свернут.</p>
+          <button class="btn-secondary" id="enableNotifyBtn" style="width:100%;" data-i18n="enable_notify">Включить уведомления</button>
+        </section>
+
+        <section class="settings-section">
+          <h2 data-i18n="clear_data">Очистка данных</h2>
+          <button class="btn-secondary" id="clearChatsBtn" style="width:100%; margin-bottom:10px; color:#ff4d4d; border-color:#ff4d4d;" data-i18n="clear_chats">Очистить все чаты</button>
+          <button class="btn-secondary" id="clearStorageBtn" style="width:100%; margin-bottom:10px;" data-i18n="clear_cache">Очистить кэш (выйти)</button>
+          <button class="btn-secondary" id="logoutBtn" style="width:100%; margin-bottom:10px; color:#ff4d4d; border-color:#ff4d4d;" data-i18n="logout">Выйти из аккаунта</button>
         </section>
       </div>
     </div>

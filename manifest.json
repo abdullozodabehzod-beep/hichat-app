@@ -1,7 +1,7 @@
 {
   "name": "Hichat",
   "short_name": "Hichat",
-  "start_url": "./",
+  "start_url": "/",
   "display": "standalone",
   "background_color": "#075E54",
   "theme_color": "#075E54",

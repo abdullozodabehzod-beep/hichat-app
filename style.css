@@ -286,3 +286,75 @@ body{
   0%, 100% { opacity: 1; transform: scale(1); }
   50% { opacity: 0.6; transform: scale(1.1); }
 }
+
+/* Выпадающее меню для чата (3 точки) */
+.chat-item {
+  position: relative;
+}
+.chat-menu-btn {
+  position: absolute;
+  right: 10px;
+  top: 50%;
+  transform: translateY(-50%);
+  background: transparent;
+  border: none;
+  color: var(--muted);
+  cursor: pointer;
+  padding: 5px;
+  border-radius: 50%;
+  display: none;
+}
+.chat-item:hover .chat-menu-btn { display: block; }
+.chat-menu-btn:hover { background: rgba(0,0,0,0.1); }
+
+.chat-dropdown {
+  position: absolute;
+  right: 10px;
+  top: 40px;
+  background: var(--modal-bg);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  box-shadow: var(--shadow);
+  z-index: 10;
+  display: none;
+  flex-direction: column;
+  min-width: 150px;
+}
+.chat-dropdown.open { display: flex; }
+.chat-dropdown button {
+  padding: 10px 15px;
+  border: none;
+  background: transparent;
+  text-align: left;
+  cursor: pointer;
+  color: #ff4d4d;
+  font-size: 14px;
+}
+.chat-dropdown button:hover { background: rgba(255,0,0,0.1); }
+
+/* Стили для переключателей (Тема и Язык) */
+.segmented {
+  display: flex;
+  gap: 4px;
+  background: var(--input-bg);
+  padding: 4px;
+  border-radius: 10px;
+}
+.segmented button {
+  flex: 1;
+  padding: 9px 12px;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+  border-radius: 8px;
+  font-size: 13.5px;
+  font-weight: 600;
+  color: var(--muted);
+  transition: .15s;
+}
+.segmented button:hover { color: var(--text); }
+.segmented button.active {
+  background: var(--panel);
+  color: var(--green);
+  box-shadow: 0 1px 3px rgba(0,0,0,.1);
+}
